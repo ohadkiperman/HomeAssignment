@@ -1,0 +1,6 @@
+fastapi
+pydantic>=2
+python-dotenv
+openai>=1.0
+uvicorn[standard]
+requests
