@@ -88,16 +88,18 @@ pip install -r requirements.txt
 
 *Repeat for q&a_service, user_info_service, and frontend)*
 
-### Environment Variables
+### Configuration
 
-Create a `.env` file in each service that uses OpenAI/Azure and add:
+Create a `.env` file in the project root based on `.env.example`.
 
-```env
-OPENAI_API_KEY=sk-xxxx
-AZURE_OPENAI_ENDPOINT=https://<your-endpoint>.openai.azure.com/
-AZURE_OPENAI_API_KEY=xxxx
-AZURE_OPENAI_API_VERSION=2024-05-01-preview
-```
+Required values:
+- `AZURE_OPENAI_ENDPOINT` – your Azure OpenAI endpoint
+- `AZURE_OPENAI_API_KEY` – your Azure OpenAI key
+- `AZURE_OPENAI_API_VERSION` – API version (keep `2024-10-21`)
+- `AZURE_OPENAI_CHAT_DEPLOYMENT` – name of chat model deployment (e.g., `gpt-4o`)
+- `AZURE_OPENAI_EMBED_DEPLOYMENT` – name of embeddings deployment (e.g., `ada-002-embeddings`)
+
+Other values (`LOG_LEVEL`, `EMBEDDINGS_*`) can usually stay with their defaults.
 
 
 ### Run Locally
