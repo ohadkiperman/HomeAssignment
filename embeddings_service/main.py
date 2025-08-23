@@ -14,14 +14,19 @@ CACHE_FILE = os.getenv("EMBEDDINGS_CACHE_FILE")
 MODEL = os.getenv("EMBEDDINGS_MODEL")
 
 # Initialize the knowledge base with cached embeddings (if available)
-kb = VectorKB(folder=DATA_DIR, model=MODEL, cache_file=CACHE_FILE)
+kb = None
+
+@app.on_event("startup")
+async def startup_event():
+    global kb
+    kb = await VectorKB.create(folder=DATA_DIR, model=MODEL, cache_file=CACHE_FILE)
 
 class Query(BaseModel):
     text: str
     top_k: int = 3
 
 @app.post("/get-context")
-def get_context(query: Query):
+async def get_context(query: Query):
     """ Returns the most relevant sections for the given query """
-    results = kb.search(query.text, top_k=query.top_k)
+    results = await kb.search(query.text, top_k=query.top_k)
     return {"chunks": results}

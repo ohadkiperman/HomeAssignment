@@ -1,12 +1,9 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
 from typing import List, Literal, Dict, Any
-import os, uuid, logging
+import os, uuid, logging, asyncio
 from dotenv import load_dotenv
-from openai import AzureOpenAI
-
-
-
+from openai import AsyncAzureOpenAI
 
 app = FastAPI(title="User Info Service", version="0.1.0")
 
@@ -15,9 +12,8 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 load_dotenv(os.path.join(BASE_DIR, ".env"))
 AZURE_OPENAI_CHAT_DEPLOYMENT = os.getenv("AZURE_OPENAI_CHAT_DEPLOYMENT")
 
-
 # Create Azure OpenAI client
-client = AzureOpenAI(
+client = AsyncAzureOpenAI(
     api_key=os.getenv("AZURE_OPENAI_API_KEY"),
     api_version=os.getenv("AZURE_OPENAI_API_VERSION"),
     azure_endpoint=os.getenv("AZURE_OPENAI_ENDPOINT"),
@@ -59,18 +55,24 @@ class CollectInfoResponse(BaseModel):
     correlation_id: str
 
 # ==== Helper functions ====
-def ask_openai(messages):
+async def ask_openai(messages):
     """Send messages to Azure OpenAI and return the assistant's reply."""
-    response = client.chat.completions.create(
-        model=AZURE_OPENAI_CHAT_DEPLOYMENT,
-        messages=messages,
-        max_tokens=200,
-    )
+    # def _call_openai():
+    #     return client.chat.completions.create(
+    #             model=AZURE_OPENAI_CHAT_DEPLOYMENT,
+    #             messages=messages,
+    #             max_tokens=200,)
+    # response = await asyncio.to_thread(_call_openai)
+    # return response.choices[0].message.content
+    response = await client.chat.completions.create(
+            model=AZURE_OPENAI_CHAT_DEPLOYMENT,
+            messages=messages,
+            max_tokens=200,)
     return response.choices[0].message.content
 
 # ==== ENDPOINTS ====
 @app.post("/collect_info", response_model=CollectInfoResponse)
-def collect_info(req: CollectInfoRequest):
+async def collect_info(req: CollectInfoRequest):
     """
     Collects user profile information step by step using LLM prompts.
     The assistant will validate and confirm details before returning.
@@ -116,7 +118,9 @@ Your job is to collect and validate EXACTLY these fields:
         messages = [{"role": "system", "content": system_prompt}]
         messages.extend([m.dict() for m in req.conversation])
 
-        ai_reply = ask_openai(messages)
+        await asyncio.sleep(5)
+
+        ai_reply = await ask_openai(messages)
 
         logger.info("✅ OpenAI response generated successfully",
                     extra={"correlation_id": correlation_id})
